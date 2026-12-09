@@ -7,7 +7,7 @@ import contextvars
 from dataclasses import dataclass, field
 from typing import Any
 
-import httpx
+import httpx2
 import jwt
 from starlette.requests import Request
 
@@ -90,11 +90,11 @@ async def _fetch_jwks(force_refresh: bool = False) -> dict[str, Any]:
 
         url = f"https://{settings.auth0_domain}/.well-known/jwks.json"
         try:
-            async with httpx.AsyncClient(timeout=10) as client:
+            async with httpx2.AsyncClient(timeout=10) as client:
                 resp = await client.get(url)
                 resp.raise_for_status()
                 payload = resp.json()
-        except (httpx.HTTPError, ValueError, TypeError) as exc:
+        except (httpx2.HTTPError, ValueError, TypeError) as exc:
             # Do not leak provider URLs, response bodies, or transport details to callers.
             raise JwksUnavailableError from exc
         if not isinstance(payload, dict) or not isinstance(payload.get("keys"), list):

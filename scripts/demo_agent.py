@@ -8,7 +8,7 @@ import json
 import os
 import re
 
-import httpx
+import httpx2
 
 BASE = os.environ.get("GATEWAY_DEMO_BASE", "http://localhost:8005")
 HDRS = {"Content-Type": "application/json", "Accept": "application/json, text/event-stream"}
@@ -37,7 +37,7 @@ def section(title):
     print(f"--- {title} " + "-" * max(0, 56 - len(title)))
 
 
-c = httpx.Client(base_url=BASE, timeout=15)
+c = httpx2.Client(base_url=BASE, timeout=15)
 h = dict(HDRS)
 
 banner("CARD FRAUD MCP GATEWAY -- LIVE DEMO WITH REAL BACKENDS")

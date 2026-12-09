@@ -189,12 +189,12 @@ async def init_platform() -> None:
     if not settings.platform_api_url:
         logger.info("platform_skip", reason="No PLATFORM_API_URL configured")
         return
-    import httpx
+    import httpx2
 
     headers: dict[str, str] = {}
     if settings.platform_api_token:
         headers["Authorization"] = f"Bearer {settings.platform_api_token}"
-    _platform_client = httpx.AsyncClient(
+    _platform_client = httpx2.AsyncClient(
         base_url=settings.platform_api_url,
         headers=headers,
         timeout=TIMEOUT_SECONDS,

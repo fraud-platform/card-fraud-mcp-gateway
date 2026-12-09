@@ -1,12 +1,12 @@
 """Real live MCP client-server tests.
 
 Uses uvicorn to start a genuine TCP server on 127.0.0.1:8099, then connects
-via httpx over the loopback interface.  This exercises what Starlette's
+via httpx2 over the loopback interface.  This exercises what Starlette's
 TestClient cannot: real OS-level TCP I/O, uvicorn's event-loop integration,
 and the full lifespan/session-manager lifecycle.
 
 Gaps closed vs test_e2e_runtime.py (TestClient-based):
-  - Real TCP socket (uvicorn + httpx, not in-process)
+  - Real TCP socket (uvicorn + httpx2, not in-process)
   - All 7 resources via MCP resources/read
   - All 5 prompts (adds explain-decision-trace, inspect-ruleset-artifact)
   - s3.get_object tool call
@@ -23,7 +23,7 @@ import re
 import threading
 import time
 
-import httpx
+import httpx2
 import pytest
 import uvicorn
 
@@ -126,7 +126,7 @@ def live_url():
     deadline = time.monotonic() + 15
     while time.monotonic() < deadline:
         try:
-            with httpx.Client(timeout=1) as probe:
+            with httpx2.Client(timeout=1) as probe:
                 if probe.get(f"{BASE}/health").status_code == 200:
                     break
         except Exception:
@@ -145,12 +145,12 @@ def live_url():
 def mcp(live_url):
     """Return a helper that executes a single MCP JSON-RPC call over a live TCP session.
 
-    Also yields the raw httpx.Client and headers dict so tests can inspect
+    Also yields the raw httpx2.Client and headers dict so tests can inspect
     low-level request/response details.
 
     Yields: (call, session_id, client, headers)
     """
-    client = httpx.Client(base_url=live_url, timeout=20)
+    client = httpx2.Client(base_url=live_url, timeout=20)
     headers = dict(_HDRS)
 
     # ── MCP handshake ────────────────────────────────────────────────────────
@@ -207,19 +207,19 @@ class TestRealTcpConnection:
     """Verify this is a genuine TCP server, not an in-process ASGI shim."""
 
     def test_health_over_tcp(self, live_url):
-        with httpx.Client(base_url=live_url, timeout=5) as c:
+        with httpx2.Client(base_url=live_url, timeout=5) as c:
             r = c.get("/health")
         assert r.status_code == 200
         assert r.json()["status"] == "ok"
 
     def test_ready_over_tcp(self, live_url):
-        with httpx.Client(base_url=live_url, timeout=5) as c:
+        with httpx2.Client(base_url=live_url, timeout=5) as c:
             r = c.get("/ready")
         assert r.status_code == 200
         assert r.json()["ready"] is True
 
     def test_catalog_over_tcp_counts(self, live_url):
-        with httpx.Client(base_url=live_url, timeout=5) as c:
+        with httpx2.Client(base_url=live_url, timeout=5) as c:
             r = c.get("/catalog")
         d = r.json()
         assert d["tool_count"] == 22
@@ -228,13 +228,13 @@ class TestRealTcpConnection:
 
     def test_server_header_present(self, live_url):
         """Uvicorn always sets a Server header; TestClient does not."""
-        with httpx.Client(base_url=live_url, timeout=5) as c:
+        with httpx2.Client(base_url=live_url, timeout=5) as c:
             r = c.get("/health")
         # Uvicorn sets "server: uvicorn" — confirms we're talking to a real process
         assert "uvicorn" in r.headers.get("server", "").lower()
 
     def test_security_headers_over_tcp(self, live_url):
-        with httpx.Client(base_url=live_url, timeout=5) as c:
+        with httpx2.Client(base_url=live_url, timeout=5) as c:
             r = c.get("/health")
         assert r.headers.get("x-frame-options") == "DENY"
         assert r.headers.get("x-content-type-options") == "nosniff"
@@ -287,7 +287,7 @@ class TestLiveMcpHandshake:
 
     def test_missing_session_id_rejected(self, live_url):
         """Requests after initialize without mcp-session-id should not crash (400 or error)."""
-        with httpx.Client(base_url=live_url, timeout=5) as c:
+        with httpx2.Client(base_url=live_url, timeout=5) as c:
             r = c.post(
                 "/mcp",
                 headers={
@@ -725,7 +725,7 @@ class TestRateLimitingLive:
         _rl._fallback_limiter = _rl._LocalSlidingWindow(max_requests=1, window_seconds=60)
         try:
             headers = dict(_HDRS)
-            with httpx.Client(base_url=live_url, timeout=10) as c:
+            with httpx2.Client(base_url=live_url, timeout=10) as c:
                 # First request: should pass (auth + rate limit check)
                 r1 = c.post(
                     "/mcp",
@@ -772,7 +772,7 @@ class TestRateLimitingLive:
         original = _rl._fallback_limiter
         _rl._fallback_limiter = _rl._LocalSlidingWindow(max_requests=1, window_seconds=60)
         try:
-            with httpx.Client(base_url=live_url, timeout=10) as c:
+            with httpx2.Client(base_url=live_url, timeout=10) as c:
                 c.get("/health")  # burn the single allowed slot via /health (skips auth)
                 # Actually /health skips auth middleware entirely, so rate limit is not checked.
                 # We need an MCP request to trigger rate limit.

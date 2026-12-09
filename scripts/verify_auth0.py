@@ -15,7 +15,7 @@ import os
 import sys
 import time
 
-import httpx
+import httpx2
 
 _EXPECTED_SCOPES = [
     "fraud.platform.read",
@@ -40,7 +40,7 @@ def _require(name: str) -> str:
 
 
 def _get_token(domain: str, client_id: str, client_secret: str) -> str:
-    resp = httpx.post(
+    resp = httpx2.post(
         f"https://{domain}/oauth/token",
         json={
             "grant_type": "client_credentials",
@@ -54,9 +54,9 @@ def _get_token(domain: str, client_id: str, client_secret: str) -> str:
     return resp.json()["access_token"]
 
 
-def _api_get(base: str, path: str, token: str, **kwargs) -> httpx.Response:
+def _api_get(base: str, path: str, token: str, **kwargs) -> httpx2.Response:
     for attempt in range(3):
-        resp = httpx.get(
+        resp = httpx2.get(
             f"{base}{path}",
             headers={"Authorization": f"Bearer {token}"},
             timeout=15,

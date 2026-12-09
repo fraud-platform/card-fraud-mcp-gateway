@@ -142,9 +142,9 @@ async def test_fetch_jwks_translates_transport_failure(monkeypatch):
             return False
 
         async def get(self, _url):
-            raise auth.httpx.ConnectError("secret provider detail")
+            raise auth.httpx2.ConnectError("secret provider detail")
 
-    monkeypatch.setattr(auth.httpx, "AsyncClient", lambda timeout: FailingClient())
+    monkeypatch.setattr(auth.httpx2, "AsyncClient", lambda timeout: FailingClient())
     monkeypatch.setattr(auth.settings, "auth0_domain", "example.auth0.com")
     auth._jwks_cache = None
     auth._jwks_cached_at = 0.0
@@ -175,7 +175,7 @@ async def test_fetch_jwks_uses_cache(monkeypatch):
             calls += 1
             return FakeResponse()
 
-    monkeypatch.setattr(auth.httpx, "AsyncClient", lambda timeout: FakeClient())
+    monkeypatch.setattr(auth.httpx2, "AsyncClient", lambda timeout: FakeClient())
     monkeypatch.setattr(auth.settings, "auth0_domain", "example.auth0.com")
     auth._jwks_cache = None
     auth._jwks_cached_at = 0.0

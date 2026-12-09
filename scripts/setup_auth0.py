@@ -24,7 +24,7 @@ import sys
 import time
 from dataclasses import dataclass, field
 
-import httpx
+import httpx2
 
 # ── Gateway resource definitions ──────────────────────────────────────────────
 
@@ -89,37 +89,37 @@ class Auth0Mgmt:
         self._base = f"https://{domain}/api/v2"
         self._headers = {"Authorization": f"Bearer {token}", "Content-Type": "application/json"}
 
-    def _req(self, method: str, path: str, **kwargs) -> httpx.Response:
+    def _req(self, method: str, path: str, **kwargs) -> httpx2.Response:
         url = f"{self._base}{path}"
         for attempt in range(3):
             try:
-                resp = httpx.request(method, url, headers=self._headers, timeout=15, **kwargs)
+                resp = httpx2.request(method, url, headers=self._headers, timeout=15, **kwargs)
                 if resp.status_code == 429:
                     time.sleep(2**attempt)
                     continue
                 return resp
-            except httpx.RequestError as exc:
+            except httpx2.RequestError as exc:
                 if attempt == 2:
                     raise
                 print(f"  ⚠ Request error (attempt {attempt + 1}): {exc}")
                 time.sleep(1)
         raise RuntimeError(f"Failed after 3 attempts: {method} {path}")
 
-    def get(self, path: str, **kwargs) -> httpx.Response:
+    def get(self, path: str, **kwargs) -> httpx2.Response:
         return self._req("GET", path, **kwargs)
 
-    def post(self, path: str, **kwargs) -> httpx.Response:
+    def post(self, path: str, **kwargs) -> httpx2.Response:
         return self._req("POST", path, **kwargs)
 
-    def patch(self, path: str, **kwargs) -> httpx.Response:
+    def patch(self, path: str, **kwargs) -> httpx2.Response:
         return self._req("PATCH", path, **kwargs)
 
-    def delete(self, path: str, **kwargs) -> httpx.Response:
+    def delete(self, path: str, **kwargs) -> httpx2.Response:
         return self._req("DELETE", path, **kwargs)
 
 
 def get_mgmt_token(s: Settings) -> str:
-    resp = httpx.post(
+    resp = httpx2.post(
         f"https://{s.mgmt_domain}/oauth/token",
         json={
             "grant_type": "client_credentials",

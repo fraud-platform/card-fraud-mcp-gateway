@@ -6,6 +6,7 @@ from pathlib import Path
 from urllib.parse import quote
 
 from mcp.server.mcpserver import MCPServer
+from ruamel.yaml import YAML
 
 from app.audit import audit_tool, tool_result
 from app.config import AppEnvironment, settings
@@ -50,10 +51,8 @@ def _load_inventory_from_file(path: Path) -> dict[str, dict]:
     A configured/present contract is authoritative: malformed content raises instead
     of silently reverting to the stale built-in inventory.
     """
-    import yaml
-
     with path.open(encoding="utf-8") as f:
-        data = yaml.safe_load(f)
+        data = YAML(typ="safe", pure=True).load(f)
     if not isinstance(data, dict) or not isinstance(data.get("services"), dict):
         raise ValueError("Platform service contract must define services as a mapping")
 
